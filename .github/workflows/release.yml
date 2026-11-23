@@ -1,11 +1,10 @@
 name: Build & Release DnD-Soundscape
 
 on:
+  # Runs by hand (Actions tab > Run workflow) or for a release tag, to save CI minutes.
   push:
-    branches: [ "main" ]
     tags: [ "v*" ]
-  pull_request:
-    branches: [ "main" ]
+  workflow_dispatch:
 
 permissions:
   contents: write
