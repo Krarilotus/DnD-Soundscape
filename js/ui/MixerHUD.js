@@ -222,6 +222,7 @@ export class MixerHUD {
       const val = parseFloat(e.target.value);
       this.audio.setMasterVolume(val);
       this.lblMaster.textContent = `${Math.round(val * 100)}%`;
+      if (this.callbacks.onMasterVolumeChange) this.callbacks.onMasterVolumeChange(this.audio.masterVolume);
       if (val > 0 && this.audio.isMuted) {
         this.audio.toggleMute();
         this.updateMuteVisual(false);
@@ -256,6 +257,13 @@ export class MixerHUD {
       }
       document.getElementById('lbl-effects-vol').textContent = `${Math.round(val * 100)}%`;
     });
+  }
+
+  /** Shows the engine's current master volume on the slider and its readout. */
+  syncMasterVolume() {
+    if (!this.sliderMaster) return;
+    this.sliderMaster.value = this.audio.masterVolume;
+    if (this.lblMaster) this.lblMaster.textContent = `${Math.round(this.audio.masterVolume * 100)}%`;
   }
 
   updateMuteVisual(isMuted) {

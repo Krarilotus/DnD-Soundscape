@@ -17,7 +17,7 @@ import { SettingsModal } from './ui/SettingsModal.js';
 import { CreditsModal } from './ui/CreditsModal.js';
 import { QuickEffectBoard } from './ui/QuickEffectBoard.js';
 import { ConfigureEffectModal } from './ui/ConfigureEffectModal.js';
-import { showToast } from './utils/helpers.js';
+import { showToast, loadMasterVolumePreference, saveMasterVolumePreference } from './utils/helpers.js';
 
 class DnDSoundscapeApp {
   constructor() {
@@ -132,7 +132,8 @@ class DnDSoundscapeApp {
         this.studio.toggleStudioMode(this.currentAdventure);
       },
       onToggleEffects: () => this.quickEffectBoard.toggleExpand(),
-      onOpenSoundboard: () => this.quickEffectBoard.toggleExpand()
+      onOpenSoundboard: () => this.quickEffectBoard.toggleExpand(),
+      onMasterVolumeChange: (val) => saveMasterVolumePreference(val)
     });
     this.mixerHUD.render();
 
@@ -194,7 +195,10 @@ class DnDSoundscapeApp {
 
     this.currentAdventure = adv;
     this.audio.setBasePath(`adventures/${adv.id}`);
-    this.audio.setMasterVolume(adv.masterVolume || 0.8);
+    // An adventure only supplies the starting level. Once the listener has set the
+    // master volume, loading or switching adventures leaves it where they put it.
+    this.audio.setMasterVolume(loadMasterVolumePreference() ?? adv.masterVolume ?? 0.8);
+    this.mixerHUD?.syncMasterVolume();
     this.audio.duckLevel = adv.duckLevel || 0.35;
 
     if (this.adventureSelectNav) {
@@ -206,6 +210,12 @@ class DnDSoundscapeApp {
     if (autoPlay && adv.stages && adv.stages.length > 0) {
       this.selectStage(adv.stages[0]);
     }
+  }
+
+  nudgeMasterVolume(delta) {
+    this.audio.setMasterVolume(this.audio.masterVolume + delta);
+    saveMasterVolumePreference(this.audio.masterVolume);
+    this.mixerHUD?.syncMasterVolume();
   }
 
   showStageView() {
@@ -416,18 +426,10 @@ class DnDSoundscapeApp {
         }
       } else if (key === '+' || key === '=') {
         e.preventDefault();
-        this.audio.setMasterVolume(Math.min(1.0, this.audio.masterVolume + 0.05));
-        const slider = document.getElementById('slider-master-vol');
-        if (slider) slider.value = this.audio.masterVolume;
-        const lbl = document.getElementById('lbl-master-vol');
-        if (lbl) lbl.textContent = `${Math.round(this.audio.masterVolume * 100)}%`;
+        this.nudgeMasterVolume(0.05);
       } else if (key === '-' || key === '_') {
         e.preventDefault();
-        this.audio.setMasterVolume(Math.max(0.0, this.audio.masterVolume - 0.05));
-        const slider = document.getElementById('slider-master-vol');
-        if (slider) slider.value = this.audio.masterVolume;
-        const lbl = document.getElementById('lbl-master-vol');
-        if (lbl) lbl.textContent = `${Math.round(this.audio.masterVolume * 100)}%`;
+        this.nudgeMasterVolume(-0.05);
       } else if (['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'].includes(key)) {
         const triggers = this.activeStage?.layers?.effects?.triggers || this.soundboardModal.triggers;
         const trigger = triggers.find(t => (t.hotkey || '').toLowerCase() === key);
