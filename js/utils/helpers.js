@@ -54,3 +54,28 @@ export function equalPowerFade(t) {
     Math.sin(t * 0.5 * Math.PI)
   ];
 }
+
+const MASTER_VOLUME_KEY = 'dnd_soundscape_master_volume';
+
+/**
+ * The master volume the listener last set, or null if they never set one.
+ * It belongs to the listener and their room, not to an adventure.
+ */
+export function loadMasterVolumePreference() {
+  try {
+    const raw = localStorage.getItem(MASTER_VOLUME_KEY);
+    if (raw === null) return null;
+    const val = parseFloat(raw);
+    return Number.isFinite(val) ? clamp(val, 0, 1) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+export function saveMasterVolumePreference(val) {
+  try {
+    localStorage.setItem(MASTER_VOLUME_KEY, String(clamp(val, 0, 1)));
+  } catch (e) {
+    // Storage unavailable (private mode): the level still holds for this session.
+  }
+}
